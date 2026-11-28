@@ -3,7 +3,7 @@
 The sharpest level is lossless WebP so the pixel art stays crisp at full zoom; the smaller
 levels, which are only seen zoomed out, are lossy.
 
-usage: make_dzi.py
+usage: make_dzi.py [source.png site/dir/name]   e.g. make_dzi.py out/paper_full.png site/map
 """
 
 import math
@@ -18,11 +18,11 @@ OUT = ROOT / "site"
 TILE = 1024
 
 
-def main() -> None:
-    img = Image.open(SRC).convert("RGB")
+def main(src: Path = SRC, dest: Path = OUT / "map") -> None:
+    img = Image.open(src).convert("RGB")
     w, h = img.size
     top = math.ceil(math.log2(max(w, h)))
-    files = OUT / "map_files"
+    files = dest.parent / f"{dest.name}_files"
     shutil.rmtree(files, ignore_errors=True)
     count = 0
     for level in range(top, -1, -1):
@@ -34,12 +34,13 @@ def main() -> None:
         for row in range(math.ceil(lh / TILE)):
             for col in range(math.ceil(lw / TILE)):
                 tile = im.crop((col * TILE, row * TILE, min((col + 1) * TILE, lw), min((row + 1) * TILE, lh)))
-                if level == top:
+                if level == top and src == SRC:  # pixel art stays lossless
                     tile.save(d / f"{col}_{row}.webp", lossless=True, method=4)
                 else:
                     tile.save(d / f"{col}_{row}.webp", quality=88, method=4)
                 count += 1
-    (OUT / "map.dzi").write_text(
+    if dest == OUT / "map":  # styles are described in site/styles/index.json instead
+        dest.with_suffix(".dzi").write_text(
         f'<?xml version="1.0" encoding="UTF-8"?>\n'
         f'<Image xmlns="http://schemas.microsoft.com/deepzoom/2008" TileSize="{TILE}" Overlap="0" Format="webp">'
         f'<Size Width="{w}" Height="{h}"/></Image>\n'
@@ -49,5 +50,9 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    import sys
     Image.MAX_IMAGE_PIXELS = None
-    main()
+    if len(sys.argv) == 3:
+        main(ROOT / sys.argv[1], ROOT / sys.argv[2])
+    else:
+        main()

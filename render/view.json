@@ -14,5 +14,16 @@
   "origin_px": [
     -4096,
     -3072
-  ]
+  ],
+  "city": {
+    "note": "the whole municipality; same camera, canvas widened by whole shots so the centre keeps its pixels (centre pixel (x, y) is city pixel (x + 28672, y + 16384))",
+    "origin_px": [
+      -32768,
+      -19456
+    ],
+    "canvas_px": [
+      49152,
+      34816
+    ]
+  }
 }
