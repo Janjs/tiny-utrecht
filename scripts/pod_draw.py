@@ -2,15 +2,16 @@
 
 Runs on the server, not the Mac. Expects:
   /root/renders/r{row}_c{col}.jpg       Google render shots (scripts/upload_renders.py)
-  /root/city_sections.json              (row, col, x, y) of each section in render pixels (scripts/city.py)
-  /root/paper_lora_diffusers.safetensors  the paper LoRA with diffusers layer names
-Writes /root/sections/s_r{row}_c{col}.webp (1024 px, double size). Sections already drawn are skipped,
+  /root/<sections file>                 (row, col, x, y) of each section in render pixels (scripts/city.py)
+  the style's LoRA (see STYLES)
+Writes /root/<out dir>/s_r{row}_c{col}.webp (1024 px). Sections already drawn are skipped,
 and sections whose shots haven't arrived yet are retried, so it can run while renders are uploading.
 
-usage: python pod_draw.py
+usage: python pod_draw.py [paper|storybook]
 """
 
 import json
+import sys
 import time
 from pathlib import Path
 
@@ -18,17 +19,27 @@ import torch
 from diffusers import Flux2KleinPipeline
 from PIL import Image
 
-PROMPT = "Turn this isometric pixel-art city map into a handmade paper craft model, same layout and camera."
-SHOT, SEC, SCALE = 2048, 512, 2
+# style -> (prompt, drawing pixels per render pixel, sections file, LoRA, output dir)
+STYLES = {
+    "paper": ("Turn this isometric pixel-art city map into a handmade paper craft model, same layout and camera.",
+              2, "city_sections.json", "paper_lora_diffusers.safetensors", "sections"),
+    # simple enough to draw at map scale: a quarter of the sections
+    "storybook": ("Turn this isometric city render into a simple toddler picture book drawing, same layout and camera.",
+                  1, "city_tiles.json", "lora_storybook/pytorch_lora_weights.safetensors", "sections_storybook"),
+}
+STYLE = sys.argv[1] if len(sys.argv) > 1 else "paper"
+PROMPT, SCALE, SECTIONS, LORA, OUT_DIR = STYLES[STYLE]
+SHOT = 2048
+SEC = 1024 // SCALE
 ROOT = Path("/root")
-RENDERS, OUT = ROOT / "renders", ROOT / "sections"
+RENDERS, OUT = ROOT / "renders", ROOT / OUT_DIR
 
 
 def main() -> None:
     OUT.mkdir(exist_ok=True)
-    sections = [tuple(s) for s in json.loads((ROOT / "city_sections.json").read_text())]
+    sections = [tuple(s) for s in json.loads((ROOT / SECTIONS).read_text())]
     pipe = Flux2KleinPipeline.from_pretrained("black-forest-labs/FLUX.2-klein-4B", torch_dtype=torch.bfloat16).to("cuda")
-    pipe.load_lora_weights(str(ROOT / "paper_lora_diffusers.safetensors"), adapter_name="paper")
+    pipe.load_lora_weights(str(ROOT / LORA), adapter_name=STYLE)
     pipe.set_progress_bar_config(disable=True)
     shots: dict[tuple[int, int], Image.Image] = {}
 

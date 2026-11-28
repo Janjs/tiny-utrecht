@@ -4,22 +4,34 @@ Works one band of 1024 px tile rows at a time, so the 98,304 x 69,632 px map nev
 at once. Sections cross-fade in their overlaps (as assemble.py does). Outside Utrecht's border the map
 is plain card, and the city casts a soft shadow on it, like a cut-out laid on a table.
 
-Expects /root/sections/*.webp (pod_draw.py), /root/city_sections.json and /root/border.json (the
-border ring in render pixels, from scripts/city.py). Writes /root/map_files/{level}/{col}_{row}.webp.
+Expects the style's sections (pod_draw.py), its sections file and /root/border.json (the border ring
+in render pixels, from scripts/city.py). Writes /root/<out>/{level}/{col}_{row}.webp.
+The storybook style is drawn at map scale and snapped to its poster-paint palette, which also
+settles the overlaps on one line instead of two faint ones.
 
-usage: python pod_blend.py
+usage: python pod_blend.py [paper|storybook]
 """
 
 import json
 import math
 import shutil
+import sys
 from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = Path("/root")
-W, H, SCALE = 49152, 34816, 2           # render canvas, drawing scale
+STYLE = sys.argv[1] if len(sys.argv) > 1 else "paper"
+# style -> (drawing pixels per render pixel, sections file, sections dir, output dir, palette or None)
+STYLES = {
+    "paper": (2, "city_sections.json", "sections", "map_files", None),
+    "storybook": (1, "city_tiles.json", "sections_storybook", "storybook_files",
+                  [(20, 20, 20), (255, 255, 255), (226, 35, 26), (255, 203, 5), (0, 114, 188),
+                   (0, 146, 74), (156, 91, 46), (201, 201, 196), (120, 124, 130)]),
+}
+SCALE, SECTIONS, SECTION_DIR, OUT_DIR, PALETTE = STYLES[STYLE]
+W, H = 49152, 34816                     # render canvas
 CW, CH = W * SCALE, H * SCALE           # map canvas
 SEC, STRIDE, FADE = 1024, 896, 64       # sections in map pixels
 TILE = 1024
@@ -38,10 +50,21 @@ def ramp(n: int, fade_start: bool, fade_end: bool, margin: int) -> np.ndarray:
     return w
 
 
+def snap(img: np.ndarray) -> np.ndarray:
+    """Each pixel to the nearest palette colour."""
+    pal = np.array(PALETTE, np.float32)
+    out = np.empty_like(img)
+    for i in range(0, img.shape[0], 128):  # in strips, to keep the distance table small
+        part = img[i:i + 128]
+        d = ((part[..., None, :] - pal) ** 2).sum(-1)
+        out[i:i + 128] = pal[d.argmin(-1)]
+    return out
+
+
 def main() -> None:
-    sections = [tuple(s) for s in json.loads((ROOT / "city_sections.json").read_text())]
+    sections = [tuple(s) for s in json.loads((ROOT / SECTIONS).read_text())]
     ring = [(x * SCALE, y * SCALE) for x, y in json.loads((ROOT / "border.json").read_text())]
-    have = {(r, c): (x * SCALE, y * SCALE) for r, c, x, y in sections if (ROOT / f"sections/s_r{r}_c{c}.webp").exists()}
+    have = {(r, c): (x * SCALE, y * SCALE) for r, c, x, y in sections if (ROOT / f"{SECTION_DIR}/s_r{r}_c{c}.webp").exists()}
     rows = {r for r, _ in have}
     cols = {c for _, c in have}
     nrows, ncols = max(r for r, _, _, _ in sections) + 1, max(c for _, c, _, _ in sections) + 1
@@ -49,7 +72,7 @@ def main() -> None:
     print(f"{len(have)}/{len(sections)} sections drawn", flush=True)
 
     top = math.ceil(math.log2(max(CW, CH)))
-    out = ROOT / "map_files"
+    out = ROOT / OUT_DIR
     shutil.rmtree(out, ignore_errors=True)
     (out / str(top)).mkdir(parents=True)
     pad = SHADOW_BLUR * 3 + max(SHADOW_OFFSET)
@@ -62,7 +85,7 @@ def main() -> None:
         for (r, c), (sx, sy) in have.items():
             if sy >= y1 or sy + SEC <= y0:
                 continue
-            img = np.asarray(Image.open(ROOT / f"sections/s_r{r}_c{c}.webp").convert("RGB"), np.float32)
+            img = np.asarray(Image.open(ROOT / f"{SECTION_DIR}/s_r{r}_c{c}.webp").convert("RGB"), np.float32)
             w = ramp(SEC, r > 0, r < nrows - 1, margin)[:, None] * ramp(SEC, c > 0, c < ncols - 1, margin)[None, :]
             a0, a1 = max(y0, sy), min(y1, sy + SEC)
             acc[a0 - y0:a1 - y0, sx:sx + SEC] += img[a0 - sy:a1 - sy] * w[a0 - sy:a1 - sy, :, None]
@@ -70,6 +93,8 @@ def main() -> None:
         drawn = wsum > 1e-6
         city = np.where(drawn[..., None], acc / np.maximum(wsum, 1e-6)[..., None], CARD)
         del acc, wsum
+        if PALETTE:
+            city = snap(city)
 
         # the border mask for this band (with room for the shadow blur), and the shadow it casts
         m = Image.new("L", (CW, bh + 2 * pad), 0)

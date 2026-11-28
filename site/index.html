@@ -327,14 +327,15 @@
 
   const MAP_VERSION = "city-1";
   // a Deep Zoom pyramid as made by scripts/make_dzi.py; `version` makes browsers fetch a rebuilt one again
-  const deepZoom = (url, version) => version ? {
-    width: CANVAS_W * DETAIL, height: CANVAS_H * DETAIL, tileSize: 1024, tileOverlap: 0,
+  // `detail`: tile pixels per map pixel (a simpler style is drawn at map scale)
+  const deepZoom = (url, version, detail = DETAIL) => version ? {
+    width: CANVAS_W * detail, height: CANVAS_H * detail, tileSize: 1024, tileOverlap: 0,
     getTileUrl: (level, x, y) => `${url}${level}/${x}_${y}.webp?v=${version}`,
   } : {
     Image: {
       xmlns: "http://schemas.microsoft.com/deepzoom/2008",
       Url: url, Format: "webp", Overlap: "0", TileSize: "1024",
-      Size: { Width: String(CANVAS_W * DETAIL), Height: String(CANVAS_H * DETAIL) },
+      Size: { Width: String(CANVAS_W * detail), Height: String(CANVAS_H * detail) },
     },
   };
 
@@ -429,7 +430,7 @@
     const key = `${s.id}_${id}`;
     if (!overlays.has(key)) {
       overlays.set(key, new Promise((resolve) => viewer.addTiledImage({
-        tileSource: s.tiles ? deepZoom(s.tiles, s.v) : { type: "image", url: `styles/${key}.webp`, buildPyramid: true },
+        tileSource: s.tiles ? deepZoom(s.tiles, s.v, s.detail) : { type: "image", url: `styles/${key}.webp`, buildPyramid: true },
         x: vp(s.x), y: vp(s.y), width: vp(s.w ?? FRAME), opacity: 0,
         success: (e) => resolve(e.item),
         error: () => { overlays.delete(key); resolve(null); },
