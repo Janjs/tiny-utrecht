@@ -325,7 +325,7 @@
   // so the same limit gives the same closest view. Touch devices can go closer — small screens need it.
   const maxScreenPxPerMapPx = () => (matchMedia("(pointer: coarse)").matches ? 2.2 : 1.1);
 
-  const MAP_VERSION = "city-1";
+  const MAP_VERSION = "city-2";
   // a Deep Zoom pyramid as made by scripts/make_dzi.py; `version` makes browsers fetch a rebuilt one again
   // `detail`: tile pixels per map pixel (a simpler style is drawn at map scale)
   const deepZoom = (url, version, detail = DETAIL) => version ? {
