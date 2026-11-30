@@ -28,7 +28,10 @@ about 14.4 × 10.2 km at 0.293 m per map pixel (49,152 × 34,816 map px), drawn 
    3½ hours on an M-series Mac. A quarter of the original is blended back in to keep the paper grain;
    the originals are kept in `out/map_files_17_orig/`.
 8. **Site** (`site/`): OpenSeadragon shows `site/map_files/`, with live Utrecht weather from
-   Open-Meteo. Bump `MAP_VERSION` in `site/index.html` whenever the tiles change.
+   Open-Meteo. Bump `MAP_VERSION` in `site/index.html` whenever the tiles change. The search bar
+   above the frame chips (`/` focuses it) finds an address with PDOK's Locatieserver, fetches its building's LoD 2.2 model from the
+   3DBAG API and draws it over the map with the renderer's camera (`CAMERA_INV`, copied from
+   `render/project.mjs`; copy it again if `render/view.json` changes).
 
 Keys go in `.env`: `GOOGLE_TILES_API_KEY`, `GEMINI_API_KEY`. Python scripts run with `uv run`,
 e.g. `uv run --with pillow python scripts/upscale_tiles.py`.
@@ -58,6 +61,7 @@ cd /data/coolify/source && docker compose --env-file .env -f docker-compose.yml 
 ## Credits
 
 Map imagery derived from Google Photorealistic 3D Tiles (Map data ©2026 Google). Water and border
-© OpenStreetMap contributors, ODbL. Weather by Open-Meteo. Drawn with Gemini and FLUX.2 klein,
+© OpenStreetMap contributors, ODbL. Buildings from the [3DBAG](https://3dbag.nl/) (CC BY 4.0),
+addresses from the BAG via PDOK. Weather by Open-Meteo. Drawn with Gemini and FLUX.2 klein,
 sharpened with [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN). Pipeline after Andy Coenen's
 [isometric-nyc](https://github.com/cannoneyed/isometric-nyc) and Boris Starkov's tiny.london.

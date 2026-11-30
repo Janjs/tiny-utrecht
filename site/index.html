@@ -106,13 +106,15 @@
   .hud .time { font: 600 24px/1 var(--hud); letter-spacing: 0.02em; font-variant-numeric: tabular-nums; }
   .hud .sky { font: 500 11px var(--hud); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #8a3a2e; }
 
+  /* along the bottom: the frame chips, with the address search as the last tag */
   .chips {
-    position: fixed; left: 0; right: 0;
+    position: fixed; left: 0; right: 0; z-index: 5; pointer-events: none;
     bottom: calc(36px + env(safe-area-inset-bottom, 0px));
     padding-left: max(16px, env(safe-area-inset-left, 0px));
     padding-right: max(16px, env(safe-area-inset-right, 0px));
-    display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; z-index: 5; pointer-events: none;
+    display: flex; gap: 8px; flex-wrap: wrap; justify-content: center;
   }
+  .chips nav { display: contents; }
   /* chips and buttons: small paper tags. They lift on hover and press flat when chosen, turning red. */
   .chip, .zoom button {
     pointer-events: auto; cursor: pointer; border: 0; border-radius: 3px;
@@ -168,6 +170,63 @@
   .zoom button:nth-child(2) { --tilt: -0.6deg; }
   .zoom button:nth-child(3) { --tilt: 0.4deg; }
   .zoom button { transform: rotate(var(--tilt)); }
+  /* address search: one more paper tag in the chip row; suggestions unfold upwards from it */
+  .search {
+    position: relative; pointer-events: auto; --tilt: 0.7deg;
+    display: flex; align-items: center; gap: 6px; padding: 0 8px 0 10px;
+    border-radius: 3px; background: var(--grain), var(--paper); color: var(--ink);
+    box-shadow: var(--lift); transform: rotate(var(--tilt));
+    transition: transform 160ms cubic-bezier(.2, .8, .3, 1.2), box-shadow 160ms ease-out;
+  }
+  .search:hover, .search:focus-within { transform: translateY(-2px) rotate(var(--tilt)); box-shadow: var(--lift-high); }
+  /* holding a found building that's on show: chosen, like a chip */
+  .search.current { background: var(--grain), var(--card-red); box-shadow: var(--lift-low); }
+  .search.current, .search.current input, .search.current .clear { color: var(--paper); }
+  .search.current input::placeholder { color: var(--paper); }
+  .search:focus-within { outline: 2px dashed var(--flag-red-dark); outline-offset: 3px; }
+  .search > svg { flex: none; width: 13px; height: 13px; }
+  .search input {
+    width: 170px; min-width: 0; padding: 8px 0 7px; border: 0; background: none; outline: none;
+    font: 600 12px var(--hud); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink);
+  }
+  .search input::placeholder { color: var(--ink); opacity: 0.55; }
+  .search input::-webkit-search-cancel-button { display: none; }
+  .search .clear { flex: none; padding: 0 2px; border: 0; background: none; color: var(--ink); font: 600 15px/1 var(--hud); cursor: pointer; }
+  .search .clear[hidden] { display: none; }
+  .search .clear:focus-visible { outline: 2px dashed var(--flag-red-dark); }
+  .search .popup {
+    position: absolute; right: 0; bottom: calc(100% + 8px); width: min(320px, calc(100vw - 32px)); box-sizing: border-box;
+    padding: 6px; background: var(--grain), var(--paper); border-radius: 3px; box-shadow: var(--lift-high);
+  }
+  /* shown for suggestions or a note */
+  .search .popup { display: none; }
+  .search .popup:has(li), .search .popup:has(.note:not(:empty)) { display: block; }
+  /* the facts of the found building: a card to the left of the zoom buttons, while that building is on show */
+  .info {
+    position: fixed; z-index: 5; display: none;
+    top: calc(14px + env(safe-area-inset-top, 0px));
+    right: calc(max(16px, env(safe-area-inset-right, 0px)) + 50px);
+    width: min(250px, calc(100vw - 32px - 50px)); box-sizing: border-box; padding: 10px 14px 9px;
+    background: var(--grain), var(--paper); border-radius: 3px; box-shadow: var(--lift);
+    transform: rotate(0.6deg); color: #3a2a22;
+  }
+  body:has(.search.current) .info:not(:empty) { display: block; }
+  .info h2 { margin: 0 0 8px; font: 600 15px var(--hud); color: var(--ink); }
+  .info dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 0; }
+  .info dt { font: 600 10px/1.9 var(--hud); letter-spacing: 0.1em; text-transform: uppercase; color: #8a3a2e; }
+  .info dd { margin: 0; font: 500 14px var(--hud); }
+  .info .source { margin: 8px 0 0; font: 400 10px system-ui, sans-serif; color: #6b5a4c; }
+  .search ul { list-style: none; margin: 0; padding: 0; }
+  .search ul:empty { display: none; }
+  .search li { padding: 7px 8px; border-radius: 2px; font: 500 14px var(--hud); color: #3a2a22; cursor: pointer; }
+  .search li[aria-selected="true"], .search li:hover { background: var(--card-red); color: var(--paper); }
+  .search .note { margin: 2px; font: 400 12px system-ui, sans-serif; color: #6b5a4c; }
+  .search .note:empty { display: none; }
+  /* the found building, drawn over the map from its 3D model */
+  .building { pointer-events: none; overflow: visible; }
+  .building .fill { fill: rgba(255, 20, 40, 0.3); }
+  .building .edge { fill: none; stroke: #ff1428; stroke-linejoin: round; }
+  .building circle { fill: var(--flag-red); stroke: var(--paper); stroke-width: 2; vector-effect: non-scaling-stroke; }
   @media (max-width: 420px) {
     .hud .time { font-size: 21px; }
     .hud .icon { width: 26px; height: 26px; }
@@ -194,9 +253,24 @@
   <button id="home" aria-label="Show whole map">⌂</button>
 </div>
 
+<section class="info" id="building-info" aria-label="About this building" aria-live="polite"></section>
 <div class="styles" role="group" aria-label="Drawing style" id="styles"></div>
-<nav class="chips" aria-label="Jump to a frame" id="chips"></nav>
-<div class="credit">Render: Google Photorealistic 3D Tiles, Map data ©2026 Google · Water © OpenStreetMap contributors · Weather: Open-Meteo · <a href="https://janjs.dev/" rel="me">made by janjs.dev</a></div>
+<div class="chips">
+  <nav aria-label="Jump to a frame" id="chips"></nav>
+  <div class="search" role="search">
+    <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4.5 4.5"/></svg>
+    <form id="search-form" autocomplete="off">
+      <input id="search-input" type="search" placeholder="Find an address" aria-label="Find an address in Utrecht"
+        role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-results">
+    </form>
+    <button type="button" class="clear" id="search-clear" aria-label="Clear the search and the building" hidden>×</button>
+    <div class="popup">
+      <ul id="search-results" role="listbox" aria-label="Addresses"></ul>
+      <p class="note" id="search-note" role="status"></p>
+    </div>
+  </div>
+</div>
+<div class="credit">Drawn by a self-trained paper-craft LoRA from Google Photorealistic 3D Tiles (Map data ©2026 Google) · Water © OpenStreetMap contributors · Buildings: <a href="https://3dbag.nl/">3DBAG</a> (CC BY 4.0), addresses: BAG via PDOK · Weather: Open-Meteo · <a href="https://janjs.dev/" rel="me">made by janjs.dev</a></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/openseadragon/4.1.0/openseadragon.min.js"></script>
 <script>
@@ -330,9 +404,9 @@
     { id: "wilhelminapark", label: "Wilhelminapark", x: 8288, y: 4128 },
   ].map((f) => ({ ...f, x: f.x + CX, y: f.y + CY }));
   const vp = (px) => px / CANVAS_W; // OpenSeadragon viewport units: canvas width = 1
-  // tiny.london's viewer stops at 1.1 screen pixels per map pixel; both maps are 0.293 m per pixel,
-  // so the same limit gives the same closest view. Touch devices can go closer — small screens need it.
-  const maxScreenPxPerMapPx = () => (matchMedia("(pointer: coarse)").matches ? 2.2 : 1.1);
+  // How close you can zoom. Closer than this the drawing's AI slips (melted windows, smeared signs)
+  // start to show. Touch devices can go twice as close — small screens need it.
+  const maxScreenPxPerTilePx = () => (matchMedia("(pointer: coarse)").matches ? 1.3 : 0.65);
 
   const MAP_VERSION = "city-2";
   // a Deep Zoom pyramid as made by scripts/make_dzi.py; `version` makes browsers fetch a rebuilt one again
@@ -368,7 +442,7 @@
   function fitZoomLimits() {
     const { x: w, y: h } = viewer.viewport.getContainerSize();
     viewer.viewport.minZoomLevel = Math.max(1, (h / w) / (CANVAS_H / CANVAS_W));
-    viewer.viewport.maxZoomLevel = (maxScreenPxPerMapPx() * CANVAS_W * DETAIL) / w;
+    viewer.viewport.maxZoomLevel = (maxScreenPxPerTilePx() * CANVAS_W * DETAIL) / w;
     viewer.viewport.applyConstraints(true);
   }
   // Open on the old city centre, and stay there through resizes (the viewer's frame often changes
@@ -417,6 +491,7 @@
     const pad = FRAME * 0.15;
     viewer.viewport.fitBounds(new OpenSeadragon.Rect(vp(f.x - pad), vp(f.y - pad), vp(FRAME + 2 * pad), vp(FRAME + 2 * pad)), immediate);
     for (const c of chips.children) c.setAttribute("aria-current", String(c.dataset.id === id));
+    markSearch(false);
   }
 
   // hold the space bar to see the 3D render the pixel art was drawn from
@@ -487,18 +562,279 @@
       document.getElementById("styles").append(b);
     }
     window.addEventListener("keydown", (e) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.("input")) return;
       document.getElementById("styles").children[Number(e.key) - 1]?.click();
     });
   });
 
-  document.getElementById("zoom-in").addEventListener("click", () => { moved = true; viewer.viewport.zoomBy(1.6); });
+  document.getElementById("zoom-in").addEventListener("click", () => { moved = true; viewer.viewport.zoomBy(1.6); viewer.viewport.applyConstraints(); });
   document.getElementById("zoom-out").addEventListener("click", () => { moved = true; viewer.viewport.zoomBy(1 / 1.6); });
   document.getElementById("home").addEventListener("click", () => {
     moved = false;
     showWholeMap(false);
     for (const c of chips.children) c.setAttribute("aria-current", "false");
+    markSearch(false);
   });
+
+  // ---------- address search and buildings ----------
+  // Addresses come from PDOK's Locatieserver (the BAG), the building's 3D model from the 3DBAG (LoD 2.2).
+  // Both give Dutch RD coordinates with NAP heights; these are turned into map pixels with the
+  // renderer's own camera, so the model lands on the drawing of the same building.
+
+  // RD New → WGS84, the Schreutelkamp & Strang van Hees series (within a few decimetres here)
+  const RD_LAT = [[0, 1, 3235.65389], [2, 0, -32.58297], [0, 2, -0.2475], [2, 1, -0.84978], [0, 3, -0.0655], [2, 2, -0.01709],
+    [1, 0, -0.00738], [4, 0, 0.0053], [2, 3, -0.00039], [4, 1, 0.00033], [1, 1, -0.00012]];
+  const RD_LON = [[1, 0, 5260.52916], [1, 1, 105.94684], [1, 2, 2.45656], [3, 0, -0.81885], [1, 3, 0.05594], [3, 1, -0.05607],
+    [0, 1, 0.01199], [3, 2, -0.00256], [1, 4, 0.00128], [0, 2, 0.00022], [2, 0, -0.00022], [5, 0, 0.00026]];
+  // the renderer's camera (render/project.mjs, render/view.json): world (ECEF) → camera, column-major
+  const CAMERA_INV = [-0.28956526639792113, -0.08768307410095054, 0.9531335871807836, 0, 0.9438558041018011, -0.19159946537393502,
+    0.26912054163843485, 0, 0.15902256933920822, 0.9775486296776388, 0.13824072864437317, 0, 5368.302435886405, -4486482.818009968,
+    -4519816.271986331, 1];
+  const M_PER_PX = 0.293, CENTRE_ORIGIN = [-4096, -3072];
+  const GEOID_M = 43.5; // WGS84 ellipsoid height of NAP 0 in Utrecht
+
+  // RD x, y and NAP height → [map x, map y, depth toward the camera]
+  function rdToMap(x, y, nap) {
+    const dx = (x - 155000) * 1e-5, dy = (y - 463000) * 1e-5;
+    const series = (terms) => terms.reduce((s, [p, q, c]) => s + c * dx ** p * dy ** q, 0) / 3600;
+    const lat = (52.1551744 + series(RD_LAT)) * Math.PI / 180, lon = (5.38720621 + series(RD_LON)) * Math.PI / 180;
+    const h = nap + GEOID_M, A = 6378137, E2 = (1 / 298.257223563) * (2 - 1 / 298.257223563);
+    const N = A / Math.sqrt(1 - E2 * Math.sin(lat) ** 2);
+    const X = (N + h) * Math.cos(lat) * Math.cos(lon), Y = (N + h) * Math.cos(lat) * Math.sin(lon), Z = (N * (1 - E2) + h) * Math.sin(lat);
+    const cam = (i) => CAMERA_INV[i] * X + CAMERA_INV[i + 4] * Y + CAMERA_INV[i + 8] * Z + CAMERA_INV[i + 12];
+    return [cam(0) / M_PER_PX - CENTRE_ORIGIN[0] + CX, -cam(1) / M_PER_PX - CENTRE_ORIGIN[1] + CY, cam(2)];
+  }
+
+  const input = document.getElementById("search-input"), results = document.getElementById("search-results");
+  const info = document.getElementById("building-info");
+  const note = document.getElementById("search-note"), clearButton = document.getElementById("search-clear");
+  const searchPill = document.querySelector(".search");
+  let found = [], active = -1, query = 0, buildingOverlay = null, buildingView = null;
+
+  // The pill holding a found building is chosen like a chip while it's on show; another chip takes
+  // that over, and clicking the pill again goes back to the building.
+  function markSearch(on) { searchPill.classList.toggle("current", on); }
+  function backToBuilding() {
+    if (!buildingView || searchPill.classList.contains("current")) return;
+    moved = true;
+    showBuildingView();
+    for (const c of chips.children) c.setAttribute("aria-current", "false");
+    markSearch(true);
+  }
+  input.addEventListener("focus", () => {
+    setTimeout(() => input.select()); // after the click that focused it, so typing replaces the address
+    backToBuilding();
+  });
+  input.addEventListener("click", backToBuilding); // when it kept the focus
+
+  const showClear = () => { clearButton.hidden = !input.value && !buildingOverlay; };
+  clearButton.addEventListener("click", () => {
+    query++; clearBuilding(); input.value = ""; listResults([]); note.textContent = ""; showClear(); input.focus();
+  });
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "/" && e.target === document.body) { e.preventDefault(); input.focus(); input.select(); }
+  });
+  input.addEventListener("keydown", (e) => { if (e.key === "Escape") { listResults([]); input.blur(); } });
+  input.addEventListener("blur", () => setTimeout(() => listResults([]), 0));
+
+  function listResults(docs) {
+    found = docs; active = docs.length ? 0 : -1;
+    results.replaceChildren(...docs.map((d, i) => {
+      const li = document.createElement("li");
+      li.id = `address-${i}`; li.role = "option"; li.textContent = d.weergavenaam;
+      li.addEventListener("pointerdown", (e) => { e.preventDefault(); choose(i); });
+      return li;
+    }));
+    input.setAttribute("aria-expanded", String(docs.length > 0));
+    markActive();
+  }
+  function markActive() {
+    [...results.children].forEach((li, i) => li.setAttribute("aria-selected", String(i === active)));
+    if (active >= 0) input.setAttribute("aria-activedescendant", `address-${active}`);
+    else input.removeAttribute("aria-activedescendant");
+  }
+
+  let typing;
+  input.addEventListener("input", () => {
+    showClear();
+    clearTimeout(typing);
+    typing = setTimeout(suggest, 180);
+  });
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (found.length) active = (active + (e.key === "ArrowDown" ? 1 : -1) + found.length) % found.length;
+      markActive();
+    }
+  });
+  document.getElementById("search-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    clearTimeout(typing);
+    if (!found.length) await suggest();
+    if (active >= 0) choose(active);
+  });
+
+  async function suggest() {
+    const q = input.value.trim(), mine = ++query;
+    if (q.length < 3) { listResults([]); note.textContent = ""; return; }
+    const url = "https://api.pdok.nl/bzk/locatieserver/search/v3_1/free?" + new URLSearchParams([
+      ["q", q], ["fq", "gemeentenaam:Utrecht"], ["fq", "type:adres"], ["fl", "weergavenaam,centroide_rd,adresseerbaarobject_id"], ["rows", "6"],
+    ]);
+    try {
+      const r = await fetch(url);
+      if (!r.ok) throw new Error(r.status);
+      const docs = (await r.json()).response.docs;
+      if (mine !== query) return;
+      listResults(docs);
+      note.textContent = docs.length ? "" : "No address in Utrecht found.";
+    } catch {
+      if (mine !== query) return;
+      listResults([]);
+      note.textContent = "The address search can't be reached right now.";
+    }
+  }
+
+  async function choose(i) {
+    const d = found[i];
+    const [x, y] = d.centroide_rd.match(/[\d.]+/g).map(Number);
+    input.value = d.weergavenaam;
+    listResults([]);
+    note.textContent = "Finding the building…";
+    moved = true;
+    for (const c of chips.children) c.setAttribute("aria-current", "false");
+    const mine = ++query;
+    const [model, unit] = await Promise.allSettled([fetchBuilding(x, y), fetchUnit(d.adresseerbaarobject_id)]);
+    if (mine !== query) return;
+    const building = model.value ?? null; // no 3D model: just mark the spot
+    note.textContent = building ? "" : "No 3D model for this building; its spot is marked.";
+    showBuilding(building?.faces, rdToMap(x, y, 1));
+    showFacts(d.weergavenaam, building?.facts ?? {}, unit.value ?? {});
+  }
+
+  // the address's own unit in the BAG: what it's used for and its floor area
+  async function fetchUnit(id) {
+    const r = await fetch(`https://api.pdok.nl/kadaster/bag/ogc/v2/collections/verblijfsobject/items?identificatie=${encodeURIComponent(id)}&f=json`);
+    if (!r.ok) throw new Error(r.status);
+    return (await r.json()).features?.[0]?.properties ?? {};
+  }
+
+  const USES = {
+    woonfunctie: "Home", winkelfunctie: "Shop", kantoorfunctie: "Office", bijeenkomstfunctie: "Gathering",
+    onderwijsfunctie: "School", gezondheidszorgfunctie: "Healthcare", logiesfunctie: "Lodging", sportfunctie: "Sport",
+    industriefunctie: "Industry", celfunctie: "Prison", "overige gebruiksfunctie": "Other",
+  };
+  const ROOFS = { slanted: "Pitched", horizontal: "Flat", "multiple horizontal": "Flat, at several heights" };
+
+  // the facts card above the search pill, shown while this building is
+  function showFacts(name, facts, unit) {
+    const year = facts.oorspronkelijkbouwjaar;
+    const height = facts.b3_h_dak_max - facts.b3_h_maaiveld;
+    const rows = [
+      ["Built", year && year !== 1005 ? String(year) : null], // the BAG writes 1005 for "unknown"
+      ["Height", height > 0 ? `${Math.round(height)} m` : null],
+      ["Floors", facts.b3_bouwlagen ? String(facts.b3_bouwlagen) : null],
+      ["Roof", ROOFS[facts.b3_dak_type]],
+      ["Use", unit.gebruiksdoel?.split(",").map((u) => USES[u.trim()] ?? u).join(", ")],
+      ["Floor area", unit.oppervlakte ? `${unit.oppervlakte.toLocaleString("en-GB")} m²` : null],
+    ].filter(([, v]) => v);
+    const h2 = document.createElement("h2");
+    h2.textContent = name.replace(/, \d{4}\s?[A-Z]{2} Utrecht$/, "");
+    const dl = document.createElement("dl");
+    for (const [k, v] of rows) {
+      const dt = document.createElement("dt"), dd = document.createElement("dd");
+      dt.textContent = k; dd.textContent = v;
+      dl.append(dt, dd);
+    }
+    const source = document.createElement("p");
+    source.className = "source";
+    source.textContent = rows.length ? "From the BAG and the 3DBAG" : "No building details known for this address.";
+    info.replaceChildren(h2, ...(rows.length ? [dl] : []), source);
+  }
+
+  // the 3DBAG building whose footprint holds the address point, as its LoD 2.2 faces in RD/NAP
+  async function fetchBuilding(x, y) {
+    const r = await fetch(`https://api.3dbag.nl/collections/pand/items?bbox=${x - 1},${y - 1},${x + 1},${y + 1}&limit=10`);
+    if (!r.ok) throw new Error(r.status);
+    const page = await r.json();
+    const { scale, translate } = page.metadata.transform;
+    const inside = (ring, verts) => {
+      let hit = false;
+      for (let a = 0, b = ring.length - 1; a < ring.length; b = a++) {
+        const [xa, ya] = verts[ring[a]], [xb, yb] = verts[ring[b]];
+        if ((ya > y) !== (yb > y) && x < xa + (y - ya) * (xb - xa) / (yb - ya)) hit = !hit;
+      }
+      return hit;
+    };
+    for (const f of page.features) {
+      const verts = f.vertices.map((v) => v.map((n, k) => n * scale[k] + translate[k]));
+      const objects = Object.values(f.CityObjects);
+      const footprint = objects.flatMap((o) => o.geometry ?? []).find((g) => g.lod === "0");
+      if (footprint && !footprint.boundaries.some((surface) => inside(surface[0], verts))) continue;
+      const solids = objects.flatMap((o) => o.geometry ?? []).filter((g) => g.type === "Solid");
+      const model = solids.find((g) => g.lod === "2.2") ?? solids.at(-1);
+      if (!model) continue;
+      return {
+        faces: model.boundaries[0].map((rings) => rings.map((ring) => ring.map((v) => verts[v]))),
+        facts: objects.find((o) => o.type === "Building")?.attributes ?? {},
+      };
+    }
+    return null;
+  }
+
+  function clearBuilding() {
+    if (buildingOverlay) viewer.removeOverlay(buildingOverlay);
+    buildingOverlay = buildingView = null;
+    info.replaceChildren();
+    markSearch(false);
+  }
+
+  // Draw the model over the map as one shape: all its faces merged, with a line only around the outside.
+  // The faces are stroked at twice the line width and the inside of the merged shape is masked off,
+  // so the lines between faces vanish and only the outer half of the edge remains.
+  const EDGE_PX = 2.6; // on screen
+  function showBuilding(faces, spot) {
+    clearBuilding();
+    const projected = (faces ?? []).map((rings) => rings.map((ring) => ring.map(([x, y, z]) => rdToMap(x, y, z))));
+    const pts = projected.length ? projected.flat(2) : [spot];
+    const x0 = Math.min(...pts.map((p) => p[0])) - 4, x1 = Math.max(...pts.map((p) => p[0])) + 4;
+    const y0 = Math.min(...pts.map((p) => p[1])) - 4, y1 = Math.max(...pts.map((p) => p[1])) + 4;
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("class", "building");
+    svg.setAttribute("viewBox", `${x0} ${y0} ${x1 - x0} ${y1 - y0}`);
+    svg.setAttribute("preserveAspectRatio", "none");
+    svg.setAttribute("aria-hidden", "true");
+    const shape = projected.map((rings) => `<path fill-rule="evenodd" d="${
+      rings.map((ring) => "M" + ring.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join("L") + "Z").join("")}"/>`).join("");
+    // mask region: wide enough for the line however far out the map is zoomed
+    const m = 2000, region = `x="${x0 - m}" y="${y0 - m}" width="${x1 - x0 + 2 * m}" height="${y1 - y0 + 2 * m}"`;
+    svg.innerHTML = projected.length
+      ? `<mask id="bld-in" maskUnits="userSpaceOnUse" ${region}><g fill="#fff">${shape}</g></mask>`
+        + `<mask id="bld-out" maskUnits="userSpaceOnUse" ${region}><rect ${region} fill="#fff"/><g fill="#000">${shape}</g></mask>`
+        + `<rect class="fill" ${region} mask="url(#bld-in)"/>`
+        + `<g class="edge" mask="url(#bld-out)">${shape}</g>`
+      : `<circle cx="${spot[0]}" cy="${spot[1]}" r="3"/>`;
+    buildingOverlay = svg;
+    sizeEdge();
+    showClear();
+    viewer.addOverlay({ element: svg, location: new OpenSeadragon.Rect(vp(x0), vp(y0), vp(x1 - x0), vp(y1 - y0)), checkResize: false });
+    // the building with its street around it, at the closest zoom unless a big one needs more room
+    buildingView = new OpenSeadragon.Rect(vp(x0), vp(y0), vp(x1 - x0), vp(y1 - y0));
+    showBuildingView();
+    markSearch(true);
+  }
+  // keep the outline the same width on screen at every zoom
+  function sizeEdge() {
+    const edge = buildingOverlay?.querySelector(".edge");
+    const k = viewer.viewport.getZoom(true) * viewer.viewport.getContainerSize().x / CANVAS_W; // screen px per map px
+    edge?.setAttribute("stroke-width", (2 * EDGE_PX / k).toFixed(2));
+  }
+  viewer.addHandler("update-viewport", sizeEdge);
+  function showBuildingView() {
+    const { x: w, y: h } = viewer.viewport.getContainerSize(), b = buildingView;
+    const fit = Math.min(1 / (b.width * 2.2), (h / w) / (b.height * 2.2));
+    viewer.viewport.zoomTo(Math.min(fit, viewer.viewport.getMaxZoom()));
+    viewer.viewport.panTo(b.getCenter());
+  }
 
   // ---------- paper boats ----------
   // A fleet of folded paper boats sails the middle lines of the canals (boats.json, made by
